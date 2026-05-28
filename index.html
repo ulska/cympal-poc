@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cympal — CAD Pricing Pilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F5F2ED;--surface:#FDFCFA;--border:rgba(0,0,0,0.1);--border-strong:rgba(0,0,0,0.18);
+  --text:#1A1714;--muted:#7A7470;--accent:#B85A30;--accent-light:#F5EAE3;
+  --success:#2D6A4F;--success-bg:#E8F5EE;--warn-bg:#FEF3CD;--warn:#92660A;--r:10px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.logo{font-family:'DM Serif Display',serif;font-size:20px;letter-spacing:-0.5px}
+.logo em{color:var(--accent);font-style:normal}
+nav a{font-size:13px;color:var(--muted);text-decoration:none;margin-left:20px}
+nav a.active{color:var(--text);font-weight:500}
+.user-chip{font-size:12px;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 12px;margin-left:20px}
+.layout{display:grid;grid-template-columns:1fr 340px;max-width:1100px;margin:0 auto;min-height:calc(100vh - 53px)}
+.left{padding:28px;border-right:1px solid var(--border)}
+.right{padding:28px;background:var(--surface)}
+.panel-title{font-size:11px;font-weight:500;letter-spacing:0.8px;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.upload-zone{border:1.5px dashed var(--border-strong);border-radius:var(--r);padding:28px 20px;text-align:center;background:var(--surface);cursor:pointer;transition:border-color 0.15s,background 0.15s;margin-bottom:12px}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:var(--accent-light)}
+.upload-icon{font-size:30px;margin-bottom:8px}
+.upload-label{font-size:14px;font-weight:500;color:var(--text)}
+.upload-hint{font-size:12px;color:var(--muted);margin-top:4px}
+.file-chip{display:none;align-items:center;gap:8px;padding:8px 12px;background:var(--success-bg);border:1px solid rgba(45,106,79,0.2);border-radius:8px;margin-bottom:16px;font-size:13px;color:var(--success)}
+.file-chip .fname{flex:1;font-weight:500}
+.file-chip .rm{cursor:pointer;color:var(--muted);font-size:18px;line-height:1}
+.loading-bar{display:none;height:3px;background:var(--accent-light);border-radius:2px;margin-bottom:16px;overflow:hidden}
+.loading-bar-inner{height:100%;width:0;background:var(--accent);border-radius:2px;animation:load 1.8s ease-in-out forwards}
+@keyframes load{0%{width:0}60%{width:75%}100%{width:100%}}
+.viewer-wrap{background:#1A1714;border-radius:var(--r);height:210px;display:none;align-items:center;justify-content:center;position:relative;overflow:hidden;margin-bottom:20px}
+.vgrid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.04) 1px,transparent 1px);background-size:28px 28px}
+.vring{position:relative;z-index:1;animation:vspin 9s linear infinite}
+@keyframes vspin{0%{transform:rotateY(0deg)}100%{transform:rotateY(360deg)}}
+.vbadge{position:absolute;bottom:10px;right:10px;font-size:11px;color:rgba(255,255,255,0.35);background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:3px 8px}
+.specs-section{display:none}
+.specs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.spec-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+.sc-label{font-size:11px;color:var(--muted);margin-bottom:3px}
+.sc-val{font-size:13px;font-weight:500;color:var(--text)}
+.sc-sub{font-size:11px;color:var(--muted)}
+.questions-section{display:none;margin-top:20px}
+.q-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.q-row:last-child{border-bottom:none}
+.q-label{font-size:13px;color:var(--text)}
+.q-select{font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:6px;padding:5px 10px;cursor:pointer;outline:none}
+.q-select:focus{border-color:var(--accent)}
+.mfr-list{display:none}
+.mfr-card{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer;transition:border-color 0.15s,background 0.15s;background:var(--bg)}
+.mfr-card:hover{border-color:var(--border-strong)}
+.mfr-card.sel{border-color:var(--accent);background:var(--accent-light)}
+.mfr-name{font-size:13px;font-weight:500}
+.mfr-loc{font-size:11px;color:var(--muted);margin-top:2px}
+.mfr-price{font-size:15px;font-weight:500;text-align:right}
+.mfr-days{font-size:11px;color:var(--muted);margin-top:2px}
+.badge{display:inline-block;font-size:10px;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.badge-ok{background:var(--success-bg);color:var(--success)}
+.badge-est{background:var(--warn-bg);color:var(--warn)}
+.breakdown-section{display:none;margin-top:24px}
+.br-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.br-row:last-child{border-bottom:none}
+.br-key{font-size:13px;color:var(--muted)}
+.br-val{font-size:13px;font-weight:500}
+.total-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1.5px solid var(--text)}
+.total-label{font-size:12px;color:var(--muted)}
+.total-price{font-family:'DM Serif Display',serif;font-size:30px;color:var(--text)}
+.total-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.cta-section{display:none;margin-top:20px}
+.btn-primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:opacity 0.15s}
+.btn-primary:hover{opacity:0.88}
+.btn-secondary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px;background:transparent;color:var(--text);border:1px solid var(--border-strong);border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;transition:background 0.15s;margin-top:8px}
+.btn-secondary:hover{background:var(--bg)}
+.empty-state{padding:48px 20px;text-align:center;color:var(--muted)}
+.empty-state p{font-size:13px;line-height:1.7}
+.pilot-note{margin-top:28px;padding:12px 14px;background:var(--accent-light);border-radius:8px;border-left:3px solid var(--accent)}
+.pilot-note p{font-size:12px;color:var(--accent);line-height:1.6}
+.pilot-note strong{font-weight:500}
+@media(max-width:680px){.layout{grid-template-columns:1fr}.left{border-right:none;border-bottom:1px solid var(--border)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">cym<em>pal</em></div>
+  <nav>
+    <a href="#" class="active">new quote</a>
+    <a href="#">quotes</a>
+    <a href="#">settings</a>
+  </nav>
+  <span class="user-chip">Goldsmith Studio ↓</span>
+</header>
+
+<div class="layout">
+  <div class="left">
+    <div class="panel-title">CAD file</div>
+
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">📦</div>
+      <div class="upload-label">drop your CAD file here</div>
+      <div class="upload-hint">.3dm · .obj · .stl · .glb · .gltf — or click to browse</div>
+      <input type="file" id="fileInput" accept=".3dm,.obj,.stl,.glb,.gltf" style="display:none">
+    </div>
+
+    <div class="file-chip" id="fileChip">
+      <span>✓</span>
+      <span class="fname" id="fileName"></span>
+      <span class="rm" id="removeFile">×</span>
+    </div>
+
+    <div class="loading-bar" id="loadingBar">
+      <div class="loading-bar-inner" id="loadingInner"></div>
+    </div>
+
+    <div class="viewer-wrap" id="viewerWrap">
+      <div class="vgrid"></div>
+      <svg class="vring" width="130" height="130" viewBox="0 0 130 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="65" cy="88" rx="46" ry="16" stroke="#B85A30" stroke-width="1" stroke-dasharray="3 3" opacity="0.25"/>
+        <ellipse cx="65" cy="72" rx="46" ry="16" fill="none" stroke="#555" stroke-width="12"/>
+        <ellipse cx="65" cy="72" rx="46" ry="16" fill="none" stroke="#888" stroke-width="9" opacity="0.2"/>
+        <rect x="52" y="28" width="26" height="22" rx="2" fill="#1e3a5f" stroke="#5588cc" stroke-width="1"/>
+        <polygon points="65,16 55,28 75,28" fill="#5588cc" opacity="0.7"/>
+        <line x1="55" y1="50" x2="51" y2="58" stroke="#777" stroke-width="1.5"/>
+        <line x1="75" y1="50" x2="79" y2="58" stroke="#777" stroke-width="1.5"/>
+        <line x1="51" y1="58" x2="65" y2="64" stroke="#777" stroke-width="1.5"/>
+        <line x1="79" y1="58" x2="65" y2="64" stroke="#777" stroke-width="1.5"/>
+      </svg>
+      <div class="vbadge">3D preview (demo)</div>
+    </div>
+
+    <div class="specs-section" id="specsSection">
+      <div class="panel-title">detected geometry</div>
+      <div class="specs-grid">
+        <div class="spec-card"><div class="sc-label">centre stone</div><div class="sc-val">1× round brilliant</div><div class="sc-sub">6.5 mm · ~1.0 ct</div></div>
+        <div class="spec-card"><div class="sc-label">pavé stones</div><div class="sc-val">22× round</div><div class="sc-sub">1.2 mm · 0.01 ct each</div></div>
+        <div class="spec-card"><div class="sc-label">metal volume</div><div class="sc-val">4.8 g estimated</div><div class="sc-sub">mesh calculation</div></div>
+        <div class="spec-card"><div class="sc-label">setting type</div><div class="sc-val">4-prong solitaire</div><div class="sc-sub">micro-pavé band</div></div>
+      </div>
+    </div>
+
+    <div class="questions-section" id="questionsSection">
+      <div class="panel-title" style="margin-top:20px">a few quick questions</div>
+      <div class="q-row">
+        <span class="q-label">Gold karat</span>
+        <select class="q-select" id="q-karat" onchange="recalc()">
+          <option>18K</option><option>14K</option><option>9K</option><option>Platinum 950</option>
+        </select>
+      </div>
+      <div class="q-row">
+        <span class="q-label">Gold colour</span>
+        <select class="q-select"><option>White gold</option><option>Yellow gold</option><option>Rose gold</option></select>
+      </div>
+      <div class="q-row">
+        <span class="q-label">Centre stone grade</span>
+        <select class="q-select" id="q-grade" onchange="recalc()">
+          <option>VS1, E (natural)</option><option>SI1, G (natural)</option><option>VVS, D (natural)</option><option>VS (lab-grown)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="pilot-note" id="pilotNote" style="display:none">
+      <p><strong>Pilot scope:</strong> CAD upload → manufacturer quote PDF. Image and text-prompt inputs are Phase 2. This demo uses hardcoded geometry — the production build connects to Nathan's Python pricing engine.</p>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="empty-state" id="emptyState">
+      <p>Upload a CAD file on the left<br>to generate a manufacturer quote.<br><br>Supported: .3dm · .obj · .stl · .glb · .gltf</p>
+    </div>
+
+    <div class="mfr-list" id="mfrList">
+      <div class="panel-title">select manufacturer</div>
+      <div class="mfr-card sel" onclick="selectMfr(this)">
+        <div>
+          <div class="mfr-name">Hatton Garden Works <span class="badge badge-ok">confirmed rates</span></div>
+          <div class="mfr-loc">📍 London, UK</div>
+        </div>
+        <div>
+          <div class="mfr-price" id="p1">£1,840</div>
+          <div class="mfr-days">7–10 days</div>
+        </div>
+      </div>
+      <div class="mfr-card" onclick="selectMfr(this)">
+        <div>
+          <div class="mfr-name">Vicenza Atelier <span class="badge badge-est">estimated</span></div>
+          <div class="mfr-loc">📍 Vicenza, Italy</div>
+        </div>
+        <div>
+          <div class="mfr-price" id="p2">£1,610</div>
+          <div class="mfr-days">12–16 days</div>
+        </div>
+      </div>
+      <div class="mfr-card" onclick="selectMfr(this)">
+        <div>
+          <div class="mfr-name">Jaipur Gems Ltd <span class="badge badge-est">estimated</span></div>
+          <div class="mfr-loc">📍 Jaipur, India</div>
+        </div>
+        <div>
+          <div class="mfr-price" id="p3">£1,490</div>
+          <div class="mfr-days">14–18 days</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="breakdown-section" id="breakdownSection">
+      <div class="panel-title" style="margin-top:24px">cost breakdown</div>
+      <div class="br-row"><span class="br-key">Metal (18K white gold · 4.8 g)</span><span class="br-val" id="br-metal">£420</span></div>
+      <div class="br-row"><span class="br-key">Centre stone (VS1, E, 1.0 ct round)</span><span class="br-val" id="br-stone">£980</span></div>
+      <div class="br-row"><span class="br-key">Pavé (22 × 1.2 mm)</span><span class="br-val">£176</span></div>
+      <div class="br-row"><span class="br-key">Labour &amp; setting</span><span class="br-val" id="br-labour">£190</span></div>
+      <div class="br-row"><span class="br-key">Casting &amp; finishing</span><span class="br-val">£74</span></div>
+      <div class="total-row">
+        <div>
+          <div class="total-label">manufacturer total</div>
+          <div class="total-sub" id="total-sub">excl. VAT · Hatton Garden Works</div>
+        </div>
+        <div class="total-price" id="total-price">£1,840</div>
+      </div>
+    </div>
+
+    <div class="cta-section" id="ctaSection">
+      <button class="btn-primary" onclick="generatePDF()">📄 generate quote PDF</button>
+      <button class="btn-secondary">💾 save to quotes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const km = {'18K':1,'14K':0.85,'9K':0.62,'Platinum 950':1.38};
+const gm = {'VS1, E (natural)':1,'SI1, G (natural)':0.72,'VVS, D (natural)':1.28,'VS (lab-grown)':0.31};
+const bases = [1840,1610,1490];
+const names = ['Hatton Garden Works','Vicenza Atelier','Jaipur Gems Ltd'];
+let activeMfr = 0;
+
+function fmt(n){return '£'+Math.round(n).toLocaleString('en-GB')}
+
+function recalc(){
+  const k=km[document.getElementById('q-karat').value]||1;
+  const g=gm[document.getElementById('q-grade').value]||1;
+  const metal=Math.round(420*k);
+  const stone=Math.round(980*g);
+  const labour=Math.round(190*(k*0.6+0.4));
+  const base=metal+stone+176+labour+74;
+  const ratio=base/1840;
+  document.getElementById('br-metal').textContent=fmt(metal);
+  document.getElementById('br-stone').textContent=fmt(stone);
+  document.getElementById('br-labour').textContent=fmt(labour);
+  ['p1','p2','p3'].forEach((id,i)=>document.getElementById(id).textContent=fmt(Math.round(bases[i]*ratio)));
+  document.getElementById('total-price').textContent=fmt(Math.round(bases[activeMfr]*ratio));
+}
+
+function selectMfr(el){
+  document.querySelectorAll('.mfr-card').forEach((c,i)=>{c.classList.remove('sel');if(c===el)activeMfr=i});
+  el.classList.add('sel');
+  document.getElementById('total-sub').textContent='excl. VAT · '+names[activeMfr];
+  recalc();
+}
+
+function showResult(){
+  document.getElementById('emptyState').style.display='none';
+  ['viewerWrap','specsSection','questionsSection','mfrList','breakdownSection','ctaSection','pilotNote'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.style.display=(id==='viewerWrap')?'flex':'block';
+  });
+}
+
+function handleFile(file){
+  if(!file)return;
+  const ext=file.name.toLowerCase().slice(file.name.lastIndexOf('.'));
+  if(!['.3dm','.obj','.stl','.glb','.gltf'].includes(ext)){alert('Please upload a .3dm, .obj, .stl, .glb, or .gltf file.');return;}
+  document.getElementById('fileName').textContent=file.name;
+  document.getElementById('fileChip').style.display='flex';
+  document.getElementById('uploadZone').style.display='none';
+  const lb=document.getElementById('loadingBar');
+  lb.style.display='block';
+  const inner=document.getElementById('loadingInner');
+  inner.style.animation='none';void inner.offsetWidth;inner.style.animation='load 1.8s ease-in-out forwards';
+  setTimeout(()=>{lb.style.display='none';showResult();},1900);
+}
+
+document.getElementById('uploadZone').addEventListener('click',()=>document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change',e=>handleFile(e.target.files[0]));
+const zone=document.getElementById('uploadZone');
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag')});
+zone.addEventListener('dragleave',()=>zone.classList.remove('drag'));
+zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag');handleFile(e.dataTransfer.files[0])});
+document.getElementById('removeFile').addEventListener('click',()=>{
+  ['fileChip'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('uploadZone').style.display='block';
+  document.getElementById('emptyState').style.display='block';
+  ['viewerWrap','specsSection','questionsSection','mfrList','breakdownSection','ctaSection','pilotNote'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('fileInput').value='';
+});
+function generatePDF(){alert('In the pilot build, this calls Nathan\'s Python pricing engine\nand returns a branded manufacturer quote PDF.\n\nThis demo uses hardcoded geometry.');}
+</script>
+</body>
+</html>
